@@ -1652,7 +1652,7 @@ function draw() {
     g.strokeStyle = '#5a4660'; g.lineWidth = 1.2; for (const r of [15, 29]) { g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); } g.fillStyle = '#d9b8a8'; g.beginPath(); g.arc(0, 0, 6, 0, 7); g.fill(); g.restore();
   }
   for (const p of HIDDEN) {
-    if (reveal > 0) { g.globalAlpha = reveal < 1.5 && Math.floor(reveal * 8) % 2 ? .4 : 1; g.fillStyle = '#ff6ab02e'; g.fillRect(p.x - 5, p.y - 4, 42, 15); thing(g, 'neon', p.x + 16, p.y + 7, 1, 34, 7); g.globalAlpha = 1; }
+    if (reveal > 0) { g.globalAlpha = reveal < 1.5 && Math.floor(reveal * 8) % 2 ? .4 : 1; g.drawImage(neonHalo(), p.x - 16, p.y - 16, 64, 39); thing(g, 'neon', p.x + 16, p.y + 7, 1, 34, 7); g.globalAlpha = 1; }
     else {                                           // not revealed yet: a faint shape under a cluster of stars
       const i = HIDDEN.indexOf(p), b = .5 + Math.sin(tick * .06 - i) * .5; glow(g, p.x + 16, p.y + 3, 26 + b * 5, '255,150,205', .55 + b * .35);
       g.save(); g.globalAlpha = .28 + b * .25; thing(g, 'neon', p.x + 16, p.y + 7, 1, 34, 7); g.restore();
@@ -1676,7 +1676,7 @@ function draw() {
   else if (level === 'home') { if (pet) { thing(g, pet.pose, pet.x, pet.y - (pet.cage ? 6 : 0) - (pet.hop || 0), pet.face); if (pet.cage) thing(g, 'cage', pet.x, pet.y - (pet.drop || 0)); } }
   else if (cage.open) { const up = Math.sin(cage.t * 7) > 0, hop = up ? Math.sin(cage.t * 7) * 11 : 0; thing(g, up ? 'yol2' : 'yol0', cage.x, cage.y - hop, -1); for (let i = 0; i < 5; i++) heart(cage.x - 30 + i * 15, cage.y - 40 - (cage.t * 22 + i * 13) % 44); }
   else { thing(g, 'bare1', cage.x, cage.y - 6, -1); thing(g, 'cage', cage.x, cage.y); }
-  for (const c of cards) if (!c.got) { const y = c.y + Math.sin(tick * .05 + c.x) * 3; g.save(); g.translate(c.x, y); g.rotate(Math.sin(tick * .03 + c.x) * .12); g.fillStyle = '#fff6dc55'; g.fillRect(-11, -13, 22, 26); g.fillStyle = '#fffaf0'; g.fillRect(-8, -10, 16, 20); g.fillStyle = '#e8788c'; g.fillRect(-6, -8, 12, 11); g.restore(); heart(c.x - 3, y - 5); }
+  for (const c of cards) if (!c.got) { const y = c.y + Math.sin(tick * .05 + c.x) * 3; g.save(); g.translate(c.x, y); g.rotate(Math.sin(tick * .03 + c.x) * .12); glow(g, 0, 0, 21, '255,240,205', LIT.on ? .5 : .85); g.fillStyle = '#fffaf0'; g.fillRect(-8, -10, 16, 20); g.fillStyle = '#e8788c'; g.fillRect(-6, -8, 12, 11); g.restore(); heart(c.x - 3, y - 5); }
   if (showAI) drawAI();
   if (level !== 'boss') { if (P.st !== 'rescue' && !(P.spin > 0)) standShadow(P.x, P.y, P.st === 'slide' ? 19 : 11); if (!B.hide) standShadow(B.x, B.y, 11); if (raja.on) standShadow(raja.x, raja.y, 24); if (level === 'home' && pet && !pet.cage) standShadow(pet.x, pet.y, 10); }
   // him: strap first, then sprite
@@ -1708,6 +1708,13 @@ function draw() {
   const k = cv.clientWidth / VW, vw = cv.clientWidth;
   [[B.x, B.y - 54], [raja.x, raja.y - 50], [P.x, P.y - 54], [R && F.spud ? F.spud.x : 0, GY - 34]].forEach(([x, y], i) => { const b = bub[i], e = b.el; e.style.opacity = b.t > 0 && playing ? 1 : 0; if (b.t > 0) { const w = e.offsetWidth, h = e.offsetHeight; b.at = [Math.round(Math.max(6, Math.min(vw - w - 6, ((x - cx - VW / 2) * zoom + VW / 2) * k - w / 2))), Math.round(Math.max(shellOn ? 6 : touch ? 96 : 104, ((y - cy - VH * .66) * zoom + VH * .66) * k - h)), w, h]; e.style.transform = `translate(${b.at[0]}px,${b.at[1]}px)`; } });
   prompts();
+}
+// The glow round a revealed platform: follows its shape and fades to nothing, so it has no edge. Made once.
+let haloCv = null;
+function neonHalo() {
+  if (haloCv) return haloCv; const q = 4, w = 64 * q, h = 39 * q, c = haloCv = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), d = x.createImageData(w, h);
+  for (let i = 0; i < w * h; i++) { const px = (i % w) / q - 32, py = Math.floor(i / w) / q - 19.5, n = Math.hypot(Math.max(0, Math.abs(px) - 13), Math.max(0, Math.abs(py) - 1)) - 2.5, k = Math.max(0, 1 - Math.max(0, n) / 15); d.data.set([255, 106, 176, 105 * k * k * k], i * 4); }
+  x.putImageData(d, 0, 0); return c;
 }
 // The words that float up. They never cover each other or a speech bubble, and never leave the picture.
 function drawPops(cx, cy) {
