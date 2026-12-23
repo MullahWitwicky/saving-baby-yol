@@ -1625,7 +1625,7 @@ function draw() {
   else { thing(g, 'bare1', cage.x, cage.y - 6, -1); thing(g, 'cage', cage.x, cage.y); }
   for (const c of cards) if (!c.got) { const y = c.y + Math.sin(tick * .05 + c.x) * 3; g.save(); g.translate(c.x, y); g.rotate(Math.sin(tick * .03 + c.x) * .12); g.fillStyle = '#fff6dc55'; g.fillRect(-11, -13, 22, 26); g.fillStyle = '#fffaf0'; g.fillRect(-8, -10, 16, 20); g.fillStyle = '#e8788c'; g.fillRect(-6, -8, 12, 11); g.restore(); heart(c.x - 3, y - 5); }
   if (showAI) drawAI();
-  if (level !== 'boss') { if (P.st !== 'rescue' && !P.spin) standShadow(P.x, P.y, P.st === 'slide' ? 19 : 11); if (!B.hide) standShadow(B.x, B.y, 11); if (raja.on) standShadow(raja.x, raja.y, 24); if (level === 'home' && pet && !pet.cage) standShadow(pet.x, pet.y, 10); }
+  if (level !== 'boss') { if (P.st !== 'rescue' && !(P.spin > 0)) standShadow(P.x, P.y, P.st === 'slide' ? 19 : 11); if (!B.hide) standShadow(B.x, B.y, 11); if (raja.on) standShadow(raja.x, raja.y, 24); if (level === 'home' && pet && !pet.cage) standShadow(pet.x, pet.y, 10); }
   // him: strap first, then sprite
   if (B.link && B.link.ay && B.link.ay < B.y - 50) strap(g, B.x, B.y - 47, B.link.ax, B.link.ay);
   const duo = P.st === 'rescue' || (P.st === 'held' && B.pend);                                          // drawings of the two of them together
