@@ -2278,7 +2278,7 @@ const PEACE = () => {
     tell('spud', 'Not so fast, rat.', 2.3, { up(k) { F.spud.pose = 'po5'; if (k < .3) R.x = rx + side * 5 * Math.min(1, k * 8) + Math.sin(tick * 2) * .8; } }),
     tell('rajasad', 'Eep!', 2.4, { up(k) { const n = Math.floor(k * 6); F.spud.pose = n % 2 ? 'po7' : 'po6'; if (n !== this.n) { this.n = n; if (n % 2 === 0) sfx('wall'); } R.x = rx + side * 5 + Math.sin(tick * 1.6) * .6; } }),   // tap... tap... tap
     tell('jewel', "It's okay. He can come. But he is washing the dishes.", 0, { up() { F.spud.pose = 'po6'; } }),
-    tell('raja', '...Kurang manis for me, boss.'),
+    tell('raja', '...Kurang pedas for me, boss.'),
     { d: 1.3, up() { F.spud.pose = 'po8'; } },
     { d: .8, on() { F.spud.pose = 'po9'; sfx('land2'); } },
     tell('spud', "I'm watching you.", 2.2, { up(k) { F.spud.pose = k > .3 ? 'po11' : 'po10'; }, end() { F.spud.pose = 'po10'; } }),
