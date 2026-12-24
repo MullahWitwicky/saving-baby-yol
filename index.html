@@ -1792,7 +1792,7 @@ function startRescue(saved) {
   }
   card('The Pearl Trail', 'Follow the pearls. Save Baby Yol.'); setTimeout(() => { if (playing && level === 'main') say(0, "Yol's pearls! Follow them!"); }, 1800);
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) ac?.suspend?.(); else ac?.resume?.(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) ac?.suspend?.()?.catch?.(() => {}); });   // coming back: see reviveAudio in titlesong.js
 
 </script>
 <script>/* dialog.js */
@@ -2309,7 +2309,7 @@ function startBoss(r, quick) {
 // exactly TITLE_LEN seconds inside it, so there is no gap or click where it starts again.
 const TITLE_LEN = 55.6521768707483, TITLE_VOL = .7;
 let titleBuf = null, titleNow = null, titleWait = false;
-function openAudio() { if (!ac) { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} try { ac = new (self.AudioContext || self.webkitAudioContext)(); master = ac.createGain(); master.connect(ac.destination); } catch {} } if (ac && ac.state !== 'running') ac.resume()?.catch?.(() => {}); }
+function openAudio() { if (!ac) { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} try { ac = new (self.AudioContext || self.webkitAudioContext)(); master = ac.createGain(); master.connect(ac.destination); ac.onstatechange = () => { if (ac && ac.state === 'interrupted') audioAway = true; }; } catch {} } if (ac && ac.state !== 'running') ac.resume()?.catch?.(() => {}); }
 const onTitle = () => !$('start').hidden && !playing;
 // The game can be open twice (beside the chat and in a tab). Only the copy she is using may make title music, and starting a game anywhere silences the rest.
 let titleHush = false; const titleQuiet = () => mute || titleHush || document.hidden || !touch && !document.hasFocus();   // phones often say the page has no focus while she is looking at it
@@ -2331,8 +2331,21 @@ const titleMute = () => { if (titleNow) titleNow.m.gain.setTargetAtTime(titleQui
 document.addEventListener('visibilitychange', titleMute); addEventListener('blur', titleMute); addEventListener('focus', titleMute);
 // Browsers keep a page silent until the first tap, click or key. So the title begins with "Tap to start": that tap starts the music, then the menu comes.
 const heard = () => { if (onTitle()) { titleTell('title'); titleHush = false; titleSong(); titleMute(); } else openAudio(); };       // also wakes the sound again after a phone call or a locked screen
-for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, () => { if (onTitle() || ac && ac.state !== 'running') heard(); }, true);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && ac.state !== 'running') openAudio(); });
+for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, () => { if (audioAway && e !== 'pointerdown') reviveAudio(); if (onTitle() || ac && ac.state !== 'running') heard(); }, true);
+// Coming back from another app: iPhones stop a page's sound and often never really start it again, even when they say it is running. Only a
+// brand new sound engine helps (that is why reloading the page did), and it may only be made during a tap. So the first touch after coming back makes one.
+let audioAway = false;
+const awayNow = () => { if (ac) audioAway = true; };
+document.addEventListener('visibilitychange', () => { if (document.hidden) awayNow(); else openAudio(); }); addEventListener('pagehide', awayNow); addEventListener('pageshow', e => { if (e.persisted) { awayNow(); openAudio(); } });
+function reviveAudio() {
+  audioAway = false; if (!ac || !touch && ac.state === 'running') return;                 // computers simply carry on
+  const old = ac, song = songNow ? songPos() : -1, want = songWant; titleNow = songNow = null; ac = null; nextNote = 0; openAudio(); try { old.close()?.catch?.(() => {}); } catch {}
+  if (song >= 0 && songBuf) {                          // the song goes on from the same second
+    let p = song; while (p >= SONG.end) p -= SONG.end - SONG.swell; const left = cine ? Math.max(.6, cine.beats.slice(cine.i).reduce((s, b) => s + b.d, 0) - cine.t) : 0;
+    playSong(p, left ? [[.5, .3], [left, SONG.loud]] : [[.5, SONG.loud]]); songWant = want;
+  } else if (want) setTimeout(() => { if (songWant === 'end') endSong(); else if (songWant) cueSong(); }, 50);
+  if (onTitle()) titleSong();
+}
 const gated = () => document.body.classList.contains('gate');
 function openGate() { if (!gated()) return; document.body.classList.remove('gate'); heard(); $('opt0')?.focus({ preventScroll: true }); }
 function startGate() {                                 // only when the browser really keeps the page silent
@@ -2540,7 +2553,7 @@ function showTitle() {
   const save = store.get('save'), met = store.get('boss'), fight = { t: 'Fight Raja Tikus', s: 'Straight to the boss in SS15', f: () => startBoss(null) }, best = store.get('best'), story = { t: 'Story and tutorial', s: 'See how it began and practise the moves', f: learnFirst(startHome) }, rescue = { t: 'Go straight to the rescue', s: 'You already know the moves', f: learnFirst(() => startRescue()) };
   const list = save && save.boss ? [{ t: 'Continue', s: 'Raja Tikus is waiting in SS15', f: () => startBoss(save.tally) }, { ...rescue, t: 'Restart the rescue', s: 'From the first rooftop' }, story] : save ? [{ t: 'Continue', s: `Back to your rooftop, ${save.p.length} pearls so far`, f: () => startRescue(save) }, { ...rescue, t: 'Restart the rescue', s: 'From the first rooftop' }, met || best ? fight : story]
     : best ? [{ t: 'Rescue Yol again', s: `Your best: ${best.pearls} pearls`, f: () => startRescue() }, fight, story] : [{ t: 'Play', s: 'New here? Learn the moves as the story begins', f: learnFirst(startHome) }, rescue, ...(met ? [fight] : [])];
-  if (best) list.splice(1, 0, { t: 'Our photos and letter', s: 'Back to the ending', f: visitEnd, icon: 'heart' });
+  if (best) list.splice(1, 0, { t: 'Memory lane', s: 'Our photos and letter', f: visitEnd, icon: 'heart' });
   $('tmenu').replaceChildren(...list.map((o, i) => {
     const b = document.createElement('button'), ic = document.createElement('i'), d = document.createElement('span'), t = document.createElement('b'), s = document.createElement('small');
     b.className = i ? 'opt' : 'opt main'; b.id = 'opt' + i; if (o.icon) { setIcon(ic, o.icon); b.classList.add('love'); } else if (i) ic.className = 'dot'; else setIcon(ic, 'play'); t.textContent = o.t; s.textContent = o.s; d.append(t, s); b.append(ic, d); b.onclick = o.f; b.onpointerenter = () => b.focus({ preventScroll: true }); return b;
