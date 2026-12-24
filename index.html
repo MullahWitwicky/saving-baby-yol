@@ -203,9 +203,9 @@ button.key,button.btn{border:0;font:inherit;padding:0 4px 4px;gap:0;line-height:
 /* the small screen below shows what used to lie over the picture */
 .shell #who{position:static;display:contents}.shell #flow{position:fixed;left:calc(var(--x0) + 26px);top:calc(var(--lcdY) + var(--lcd)/2 - 30px);width:60px;height:60px;padding:6px}.shell #flow .face{width:48px;height:48px}.shell #chain{position:fixed;left:calc(var(--x0) + 70px);top:calc(var(--lcdY) + var(--lcd) - 28px)}
 .shell #flowT{position:fixed;left:calc(var(--x0) + 100px);top:calc(var(--lcdY) + var(--lcd)*.06);background:none;box-shadow:none;padding:0;font-size:15px}
-.shell #ally{position:fixed;left:calc(var(--x0) + 100px);right:calc(var(--x0) + 30px);top:calc(var(--lcdY) + var(--lcd)*.68);background:none;box-shadow:none;padding:0;font-size:13px;color:#e6c5e0}.shell #ally .face{display:none}.shell.touch #status{display:inline;white-space:nowrap}.shell #film{margin-left:auto}
+.shell #ally{position:fixed;left:calc(var(--x0) + 100px);right:calc(var(--x0) + 30px);top:calc(var(--lcdY) + var(--lcd)*.63);height:26px;gap:8px;align-items:center;background:none;box-shadow:none;padding:0;font-size:13px;color:#e6c5e0}.shell #ally .face{display:block;flex:none;width:25px;height:25px;margin-left:-1px;box-shadow:0 0 0 2px #8fb4e8}.shell.tiny #ally .face{width:20px;height:20px}.shell.touch #status{display:inline;white-space:nowrap}.shell #film{margin-left:auto}
 .shell #right{position:static;display:contents}.shell #loot{position:fixed;right:calc(var(--x0) + 30px);top:calc(var(--lcdY) + var(--lcd)*.06);height:auto;background:none;box-shadow:none;padding:0;gap:8px}.shell #pearls{font-size:16px;gap:5px}.shell #pearls .pearl{width:14px;height:14px}.shell.touch #mems{display:flex}.shell #mems b{width:10px;height:13px}
-.shell.playing:not(.boss):not(.home) #way{display:block}.shell.touch #way{position:fixed;left:calc(var(--x0) + 108px);right:calc(var(--x0) + 44px);width:auto;transform:none;top:calc(var(--lcdY) + var(--lcd)*.47);height:8px;background:#5d3a66;box-shadow:none}.shell #way u{inset:0 auto 0 0;width:calc(var(--p)*1%)}.shell #way .face{width:24px;height:24px;margin:-12px 0 0 -12px}
+.shell.playing:not(.boss):not(.home) #way{display:block}.shell.touch #way{position:fixed;left:calc(var(--x0) + 142px);right:calc(var(--x0) + 44px);width:auto;transform:none;top:calc(var(--lcdY) + var(--lcd)*.42);height:8px;background:#5d3a66;box-shadow:none}.shell #way u{inset:0 auto 0 0;width:calc(var(--p)*1%)}.shell #way .face{width:24px;height:24px;margin:-12px 0 0 -12px}
 .shell.boss #hearts{position:fixed;left:calc(var(--x0) + 100px);top:calc(var(--lcdY) + var(--lcd)*.07);background:none;box-shadow:none;padding:0;gap:3px}.shell #hearts i,.shell #crowns i{width:17px;height:17px}.shell.boss #flowT{display:none}
 .shell.boss #boss{position:fixed;left:calc(var(--x0) + 100px);right:calc(var(--x0) + 30px);top:calc(var(--lcdY) + var(--lcd)*.06);width:auto;transform:none;background:none;box-shadow:none!important;padding:0;gap:0}.shell.touch.boss #boss b{visibility:hidden}.shell.boss #boss div{margin-top:calc(var(--lcd)*.16);height:10px;background:#1c0c22}
 .shell #bMenu,.shell #bSkip,.shell #cSkip,.shell.playing #acts [data-k=call],.shell.jbtn.playing:not(.boss) #acts [data-k=cap],.shell.jbtn.playing.boss #acts [data-k=fire]{position:fixed;top:var(--footY);bottom:auto;min-height:0;height:30px;width:84px;padding:0 6px 2px;border-radius:16px;background:linear-gradient(#5b3a66,#39203f);color:#ffe3ae;--i2:#39203f;font-size:14px;gap:5px;box-shadow:0 3px 0 #1f0d25,inset 0 1px 0 #83608d,0 0 0 4px #c4527c;flex-direction:row;text-shadow:none}
@@ -521,11 +521,13 @@ const BULBS = [[-31, -42], [-19.2, -37.5], [-6.9, -37], [5.5, -37], [17.7, -38.3
 // Without a graphics card, or if it is too slow, the game quietly goes back to its plain look.
 const LIGHTS = { win: [], bulb: [], sign: [] };
 const LIT = {
-  on: false, ready: false, dead: false, want: true, cap: 4, slow: 0, last: 0,
+  on: false, ready: false, dead: false, want: true, cap: 4, slow: 0, last: 0, wait: 0, lost: 0, bad: 0,
   boot() {
-    if (this.gl || this.dead) return this.ready; const c = this.cv = document.createElement('canvas'); c.id = 'lit';
+    if (this.gl || this.dead) return this.ready; if (this.wait > performance.now() || document.hidden) return false; const c = this.cv = document.createElement('canvas'); c.id = 'lit';
     const gl = this.gl = c.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: !window.titleTest });
-    if (!gl) { this.dead = true; return false; } c.addEventListener('webglcontextlost', () => { this.dead = true; this.ready = false; c.style.display = 'none'; });
+    if (!gl) { this.dead = true; return false; } 
+    // A phone may throw the picture away while she is in another app. Then it is simply built again, a moment after she comes back.
+    c.addEventListener('webglcontextlost', () => { if (this.cv !== c) return; c.remove(); this.gl = this.cv = null; this.R = {}; this.skyS = 0; this.ready = false; this.wait = performance.now() + 500; if (++this.lost > 12) this.dead = true; });
     this.hf = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')); gl.getExtension('OES_texture_float_linear');
     const mk = () => { const k = document.createElement('canvas'); return k.getContext('2d'); }; this.sky = mk(); this.frontC = mk(); this.glow = mk();
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); return o; };
@@ -582,8 +584,8 @@ const LIT = {
     this.pace();
   },
   pace() {                                             // too slow here? Smaller picture first, plain look last
-    const n = performance.now(), d = n - this.last; this.last = n; if (window.titleTest || document.hidden || d > 400) return; this.slow = Math.max(0, this.slow + (d > 27 ? 1 : -.7)); if (this.slow < 70) return;
-    this.slow = 0; if (this.cap > 2) { this.cap--; resize(); } else { this.want = false; lightLabel(); }
+    const n = performance.now(), d = n - this.last; this.last = n; if (window.titleTest || document.hidden || d > 400) return; this.slow = Math.max(0, this.slow + (d > 27 ? 1 : -.7)); this.bad = Math.max(0, this.bad + (d > 42 ? 1 : -.7)); if (this.slow < 70) return;     // Low Power Mode on a phone means 30 pictures a second (33 ms): that is fine, and not a reason to switch off
+    this.slow = 0; if (this.cap <= 3 && this.bad < 45) return; this.bad = 0; if (this.cap > 2) { this.cap--; resize(); } else { this.want = false; lightLabel(); }
   }
 };
 const HEAD = `#version 300 es
@@ -2633,7 +2635,8 @@ showTitle(); startGate(); requestAnimationFrame(frame);
 // The living title screen: Aliff's title picture in layers, drawn by one small shader.
 // Everything is a whole number of cycles in LOOP seconds, so the last frame is the first frame. Never add a speed that does not divide it.
 // Layers are made by t/title/layers.py: title_sky (clouds, joins up with itself), title_front (all but the sky), title_move (what sways), title_bits (train, closed eyes).
-(() => {
+let titleTries = 0;
+function titleBg() {
   const LOOP = 192, IW = 1672, IH = 941, card = document.getElementById('start'), cv = document.getElementById('tbg');
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   const gl = cv.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: !window.titleTest }); if (!gl) return;   // no graphics card: the still picture stays
@@ -2696,13 +2699,14 @@ void main() {
   const NAMES = ['sky', 'front', 'move', 'bits', 'mask', 'light'];
   const load = (n, i) => new Promise((ok, no) => { const im = new Image(); im.onload = () => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
     for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, i ? gl.CLAMP_TO_EDGE : gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); gl.uniform1i(gl.getUniformLocation(pr, NAMES[i]), i); ok(); }; im.onerror = no; im.src = `title_${n}.webp`; });
-  let last = 0, lost = false, slow = 0, n = 0; cv.addEventListener('webglcontextlost', () => { lost = true; cv.classList.remove('on'); });
+  let last = 0, lost = false, slow = 0, n = 0; cv.addEventListener('webglcontextlost', () => { lost = true; const again = () => { if (document.hidden) return document.addEventListener('visibilitychange', again, { once: true }); if (++titleTries > 8) return; const n = cv.cloneNode(); n.classList.remove('on'); cv.replaceWith(n); titleBg(); }; cv.classList.remove('on'); setTimeout(again, 700); });
   Promise.all(NAMES.map(load)).then(() => {
     window.titleFrame = draw; const t0 = performance.now();
     const go = now => { if (lost) return; requestAnimationFrame(go); if (card.hidden || now - last < 30) return; if (n++ > 5 && !window.titleTest && document.hasFocus() && now - last < 1000) { slow = Math.max(0, slow + (now - last > 75 ? 1 : -1)); if (slow > 25) { lost = true; cv.classList.remove('on'); return; } }   /* too slow here: back to the still picture */
       last = now; draw(((now - t0) / 1000 % LOOP + LOOP) % LOOP); cv.classList.add('on'); }; requestAnimationFrame(go);
   }).catch(() => {});
-})();
+}
+titleBg();
 
 </script>
 </body>
